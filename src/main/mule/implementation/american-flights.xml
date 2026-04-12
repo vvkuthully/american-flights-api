@@ -21,7 +21,7 @@ http://www.mulesoft.org/schema/mule/os http://www.mulesoft.org/schema/mule/os/cu
 	"destination" : attributes.queryParams.destination
 }]]]></http:query-params>
 		</http:request>
-			<logger level="INFO" doc:name="Logger" doc:id="166580e7-f8ab-499f-90e3-4ab6ec113d29" message='"cache in"' />
+			<logger level="INFO" doc:name="Chche in Logger" doc:id="166580e7-f8ab-499f-90e3-4ab6ec113d29" message='"cache in"' />
 			<logger level="INFO" doc:name="http requester payload check" doc:id="e0db9660-8a69-48d0-8759-bb767a378f9b" message="#[payload]" />
 			<logger level="INFO" doc:name="Logger" doc:id="7454f727-3c8c-49e2-88ee-9cf3a98dcdda" message='"cache out"' />
 		</ee:cache>
