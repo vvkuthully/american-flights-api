@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:os="http://www.mulesoft.org/schema/mule/os" xmlns:api-gateway="http://www.mulesoft.org/schema/mule/api-gateway"
+	xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/api-gateway http://www.mulesoft.org/schema/mule/api-gateway/current/mule-api-gateway.xsd
+http://www.mulesoft.org/schema/mule/os http://www.mulesoft.org/schema/mule/os/current/mule-os.xsd">
+	<http:request-config name="HTTP_Request_config" doc:name="HTTP Request config" doc:id="c4bd1ac0-4b18-450e-8bfb-9bf39b795312" >
+		<http:request-connection host="training4-american-ws.cloudhub.io" port="80" />
+	</http:request-config>
+	<os:object-store name="Object_store" doc:name="Object store" doc:id="ab469c25-c2b2-48b6-8781-69484a87b0aa" entryTtl="120" />
+	<ee:object-store-caching-strategy name="Caching_Strategy" doc:name="Caching Strategy" doc:id="e641184a-4eba-4af7-a041-8551bf5f5ac2" keyGenerationExpression="#[attributes.queryParams.destination]" objectStore="Object_store" />
+	<flow name="get-american-flights-qp" doc:id="c13e4091-f0ee-42ae-a0c9-fe5702a3035a" >
+		<ee:cache doc:name="Cache" doc:id="b5c60607-9966-4c90-9fd2-5722668ebddf" cachingStrategy-ref="Caching_Strategy">
+			<http:request doc:name="Request" doc:id="6c61d9ce-8727-4916-b59a-8ee98617fd28" config-ref="HTTP_Request_config" path="/api/flights">
+			<http:query-params><![CDATA[#[output application/java
+---
+{
+	"destination" : attributes.queryParams.destination
+}]]]></http:query-params>
+		</http:request>
+			<logger level="INFO" doc:name="Logger" doc:id="166580e7-f8ab-499f-90e3-4ab6ec113d29" message='"cache in"' />
+			<logger level="INFO" doc:name="http requester payload check" doc:id="e0db9660-8a69-48d0-8759-bb767a378f9b" message="#[payload]" />
+			<logger level="INFO" doc:name="Logger" doc:id="7454f727-3c8c-49e2-88ee-9cf3a98dcdda" message='"cache out"' />
+		</ee:cache>
+		<ee:transform doc:name="Transform Message" doc:id="348c45d1-8a49-4251-a0bf-ebc917b60286" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+	<flow name="get-american-flights-up" doc:id="01247a41-0494-4b17-a26f-e263d7749ef8" >
+		<logger level="INFO" doc:name="Logger" doc:id="ec12f284-4d01-45f3-b3b2-b6d20b399543" message='"flow initiated"'/>
+		<ee:transform doc:name="Transform Message" doc:id="e05d5da9-e278-4c38-a7a5-2c1e8f6fea93" >
+			<ee:message >
+			</ee:message>
+			<ee:variables >
+				<ee:set-variable variableName="uriparam" ><![CDATA[%dw 2.0
+output application/json
+---
+attributes.uriParams.id as Number]]></ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<flow-ref doc:name="Flow Reference" doc:id="7c019f78-e400-46f6-bf28-db42ab57da6a" name="object-store-cache-flow" />
+	</flow>
+	<sub-flow name="object-store-cache-flow" doc:id="249f2b56-cb25-479d-a142-f6cfe8287479">
+		<os:retrieve doc:name="Retrieve" doc:id="376cca16-b1b8-4629-bc03-98aa03932a6e" key='#["up-output-obj-store" ++ "_" ++ vars.uriparam]' objectStore="Object_store">
+			<os:default-value ><![CDATA[#[%dw 2.0
+output application/json
+---
+{}]]]></os:default-value>
+		</os:retrieve>
+		<choice doc:name="Choice" doc:id="74bbf803-bcb4-40b8-be47-a4a8164b460e" >
+			<when expression="#[((payload.ID)[0]) == (vars.uriparam)]">
+				<ee:transform doc:name="Transform Message" doc:id="78c17fb2-cec6-4b99-be19-dfc9332e444c" >
+					<ee:message >
+					</ee:message>
+					<ee:variables >
+						<ee:set-variable variableName="upoutput" ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-variable>
+					</ee:variables>
+				</ee:transform>
+			</when>
+			<otherwise>
+				<logger level="INFO" doc:name="Logger" doc:id="32a7dc0a-d14a-4f3d-a956-df087c59bd8d" message="#[payload]"/>
+				<http:request doc:name="Request" doc:id="8ca131f9-096f-4710-b6ef-8f84951e678a" config-ref="HTTP_Request_config" path="/api/flights/{id}">
+			<http:uri-params><![CDATA[#[output application/java
+---
+{
+	"id" : vars.uriparam
+}]]]></http:uri-params>
+		</http:request>
+				<logger level="INFO" doc:name="http requester payload check" doc:id="2ee5b969-f470-46de-b9ba-e94ee73b63ae" message="#[payload]" />
+				<ee:transform doc:name="Transform Message" doc:id="a226a573-99d4-4349-8555-67ba50bedf8d">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+				<os:store doc:name="Store" doc:id="e82d9ed1-a905-450f-9f27-98e3ed95279c" objectStore="Object_store" key='#["up-output-obj-store" ++ "_" ++ vars.uriparam]' />
+				<os:retrieve-all doc:name="Retrieve all" doc:id="b6872f96-fd64-469f-aaab-7fab09ef822c" objectStore="Object_store"/>
+				<os:retrieve-all-keys doc:name="Retrieve all keys" doc:id="b80a12ee-047c-4200-b1fb-30820c0d88dc" objectStore="Object_store"/>
+				<ee:transform doc:name="Transform Message" doc:id="80f5e05b-590e-42b2-8641-4409e6277c47">
+					<ee:message>
+					</ee:message>
+					<ee:variables>
+						<ee:set-variable variableName="upoutput"><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-variable>
+					</ee:variables>
+				</ee:transform>
+				
+			</otherwise>
+		</choice>
+	</sub-flow>
+</mule>

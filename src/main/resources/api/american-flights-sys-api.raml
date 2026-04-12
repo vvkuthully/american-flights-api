@@ -1,0 +1,47 @@
+#%RAML 1.0
+title: american-flights-sys-api
+types: 
+  post-data: !include /dataType.raml
+  
+
+/flights:
+  get:
+    description: Get flight details
+    queryParameters:
+      destination:
+        type: string
+        required: true
+    responses:
+      200:
+        body:
+          application/json:
+            example: !include /exchange_modules/2bf1a355-e0f5-408f-acae-68dbac7dbfc3/get-flight-example/1.0.4/get-flight-example.raml
+  post:
+    description: Post flight details
+    body:
+      application/json:
+        type: post-data
+    responses:
+      200:
+        body:
+          application/json:
+            example: !include /object-example.json
+  /{id}:
+    uriParameters:
+      id: number
+    get:
+      description: Get flight details based on given ID
+      responses:
+        200:
+          body:
+            application/json:
+              example: !include /object-example.json
+    
+
+
+    
+    
+
+          
+  
+      
